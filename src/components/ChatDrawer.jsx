@@ -34,7 +34,10 @@ export function ChatDrawer({ isOpen, onClose, proposalId, companyName, globalSta
     setSending(true);
     
     try {
-      const response = await sendChatMessage(proposalId, userMessage.text);
+      // 현재 사용자 질문 개수 계산 (assistant 메시지는 제외)
+      const userQuestionCount = messages.filter(msg => msg.role === 'user').length;
+      
+      const response = await sendChatMessage(proposalId, userMessage.text, userQuestionCount);
       
       const assistantMessage = {
         role: 'assistant',

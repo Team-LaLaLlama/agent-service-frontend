@@ -9,88 +9,13 @@ import { getReport } from '../lib/api';
 import { navigate } from '../router';
 import './ReportPage.css';
 
-function escapePdfText(text) {
-  return text
-    .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(')
-    .replace(/\)/g, '\\)');
-}
 
-function createReportPdf(report) {
-  const lines = [];
-  lines.push(`${report.companyName} 평가 보고서`);
-  lines.push(`총점: ${report.totalScore} / ${report.maxScore}점`);
-  lines.push(`생성일시: ${new Date(report.createdAt).toLocaleString('ko-KR')}`);
-
-  if (report.highlights && report.highlights.length > 0) {
-    lines.push('주요 강점:');
-    report.highlights.slice(0, 6).forEach((item) => {
-      lines.push(`- ${item}`);
-    });
+async function fetchReportPdf() {
+  const response = await fetch('/mock/result.pdf');
+  if (!response.ok) {
+    throw new Error('보고서 PDF를 불러오지 못했습니다.');
   }
-
-  if (report.risks && report.risks.length > 0) {
-    lines.push('개선 필요 사항:');
-    report.risks.slice(0, 6).forEach((item) => {
-      lines.push(`- ${item}`);
-    });
-  }
-
-  if (report.rubricItems && report.rubricItems.length > 0) {
-    lines.push('평가 항목:');
-    report.rubricItems.slice(0, 8).forEach((item) => {
-      lines.push(`• ${item.label}: ${item.score}/${item.max}점`);
-    });
-  }
-
-  const sanitized = lines.map((line) => escapePdfText(line));
-  const streamParts = ['BT', '/F1 16 Tf', '60 780 Td'];
-
-  sanitized.forEach((line, index) => {
-    if (index === 0) {
-      streamParts.push(`(${line}) Tj`);
-    } else {
-      streamParts.push('0 -22 Td');
-      streamParts.push(`(${line}) Tj`);
-    }
-  });
-
-  streamParts.push('ET');
-  const streamContent = `${streamParts.join('\n')}\n`;
-  const encoder = new TextEncoder();
-  const streamLength = encoder.encode(streamContent).length;
-
-  const header = '%PDF-1.4\n';
-  const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
-  const obj2 = '2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n';
-  const obj3 = '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n';
-  const obj4 = `4 0 obj\n<< /Length ${streamLength} >>\nstream\n${streamContent}\nendstream\nendobj\n`;
-  const obj5 = '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n';
-
-  const parts = [header];
-  const offsets = [0];
-  let currentLength = encoder.encode(header).length;
-
-  const addObject = (objectString) => {
-    offsets.push(currentLength);
-    parts.push(objectString);
-    currentLength += encoder.encode(objectString).length;
-  };
-
-  addObject(obj1);
-  addObject(obj2);
-  addObject(obj3);
-  addObject(obj4);
-  addObject(obj5);
-
-  const startXref = currentLength;
-  let xref = 'xref\n0 6\n0000000000 65535 f \n';
-  for (let i = 1; i < offsets.length; i += 1) {
-    xref += `${offsets[i].toString().padStart(10, '0')} 00000 n \n`;
-  }
-
-  const trailer = `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${startXref}\n%%EOF`;
-  return new Blob([parts.join(''), xref, trailer], { type: 'application/pdf' });
+  return response.blob();
 }
 
 export function ReportPage({ proposalId, globalState }) {
@@ -166,12 +91,13 @@ export function ReportPage({ proposalId, globalState }) {
     }
   };
   
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!report || downloading) return;
 
+    setDownloading(true);
+
     try {
-      setDownloading(true);
-      const blob = createReportPdf(report);
+      const blob = await fetchReportPdf();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -183,7 +109,7 @@ export function ReportPage({ proposalId, globalState }) {
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error('보고서 다운로드 실패:', err);
-      alert('보고서를 다운로드할 수 없습니다.');
+      alert(err.message || '보고서를 다운로드할 수 없습니다.');
     } finally {
       setDownloading(false);
     }

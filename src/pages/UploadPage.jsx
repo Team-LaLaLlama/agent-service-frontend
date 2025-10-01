@@ -68,7 +68,7 @@ export function UploadPage({ globalState }) {
           <Card title="RFP 업로드">
             <Skeleton type="box" height="120px" />
           </Card>
-          <Card title="루브릭 업로드">
+          <Card title="심사표 업로드">
             <Skeleton type="box" height="120px" />
           </Card>
           <Card title="제안서 업로드">
@@ -85,7 +85,7 @@ export function UploadPage({ globalState }) {
         <div className="page-header">
           <h1>제안서 평가 시스템</h1>
           <p className="page-description">
-            RFP, 루브릭, 제안서를 업로드하여 AI 기반 평가를 시작하세요.
+            RFP, 심사표, 제안서를 업로드하여 AI 기반 평가를 시작하세요.
           </p>
         </div>
         
@@ -100,7 +100,7 @@ export function UploadPage({ globalState }) {
           
           <Card className="upload-card">
             <SingleFileUpload
-              title="루브릭 업로드"
+              title="심사표 업로드"
               file={state.localUploads.rubric}
               onChange={(file) => updateLocalUploads({ rubric: file })}
             />
@@ -120,7 +120,7 @@ export function UploadPage({ globalState }) {
             {isValid ? (
               <>
                 <span>✓ RFP 1개</span>
-                <span>✓ 루브릭 1개</span>
+                <span>✓ 심사표 1개</span>
                 <span>✓ 제안서 {state.localUploads.proposals.length}개</span>
               </>
             ) : (

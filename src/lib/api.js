@@ -81,11 +81,25 @@ export async function downloadReportPdf(proposalId) {
 /**
  * 챗 메시지 전송 (chat.send-{proposalId})
  */
-export async function sendChatMessage(proposalId, message) {
+export async function sendChatMessage(proposalId, message, questionCount = 0) {
   if (DATA_SOURCE === 'mock') {
     // Mock 모드에서 10초 고정 딜레이로 응답 연출
     await new Promise(resolve => setTimeout(resolve, 10000));
-    return fetchMockJson(`chat.send-${proposalId}`);
+    
+    // 질문 순서에 따라 다른 답변 파일 선택
+    // 첫 번째 질문(questionCount === 0): abc 답변
+    // 두 번째 질문(questionCount === 1): def 답변
+    // 세 번째 질문 이후(questionCount >= 2): ghi 답변
+    let mockFile;
+    if (questionCount === 0) {
+      mockFile = 'chat.send-p-abc';
+    } else if (questionCount === 1) {
+      mockFile = 'chat.send-p-def';
+    } else {
+      mockFile = 'chat.send-p-ghi';
+    }
+    
+    return fetchMockJson(mockFile);
   } else {
     return callApi(`/chat/${proposalId}/messages`, {
       method: 'POST',
