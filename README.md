@@ -121,3 +121,10 @@ front/
 - **보고서 조회**: `report-{proposalId}.json` → 제안서별 평가 결과
 - **챗 전송**: `chat.send-{proposalId}.json` → 챗봇 응답
 
+## 채팅 기능
+
+채팅 시스템은 질문 순서에 따라 다른 답변을 제공합니다:
+
+1. **첫 번째 질문**: `chat.send-p-abc.json` 답변 사용
+2. **두 번째 질문**: `chat.send-p-def.json` 답변 사용  
+3. **세 번째 질문 이후**: `chat.send-p-ghi.json` 답변 사용
